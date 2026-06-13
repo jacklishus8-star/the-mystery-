@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mystery Wheel</title>
+<style>
+body{font-family:Arial,sans-serif;text-align:center;background:#111;color:#fff;margin:0;padding:20px}
+#wrap{max-width:500px;margin:auto}
+canvas{background:#222;border-radius:50%;width:320px;height:320px}
+button{padding:12px 20px;font-size:18px;border:none;border-radius:10px;margin-top:15px}
+#result{font-size:28px;margin-top:15px;min-height:40px}
+#pointer{font-size:40px}
+#gear{position:fixed;top:10px;right:10px;opacity:.15;cursor:pointer;font-size:28px}
+#panel{display:none;position:fixed;top:50px;right:10px;background:#222;padding:12px;border-radius:10px}
+#history{margin-top:15px;font-size:14px;text-align:left}
+.confetti{position:fixed;top:-10px;font-size:20px;animation:fall 3s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+<div id="gear">⚙️</div>
+<div id="panel"><button onclick="resetWheel()">Reset</button></div>
+
+<div id="wrap">
+<div id="pointer">▼</div>
+<canvas id="wheel" width="400" height="400"></canvas><br>
+<button id="spinBtn" onclick="spin()">SPIN</button>
+<div id="result"></div>
+<div id="history"></div>
+</div>
+
+<script>
+const names=["Jack","Kade","Sam","Joe","Dan","Jamie"];
+const controlled=["Jamie","Dan","Jamie","Kade"];
+let spinCount=0,lastWinner="";
+const canvas=document.getElementById("wheel");
+const ctx=canvas.getContext("2d");
+const colors=["#ff6b6b","#4ecdc4","#ffe66d","#95e06c","#7ea6ff","#d291ff"];
+let rotation=0;
+
+function drawWheel(){
+ const arc=Math.PI*2/names.length;
+ for(let i=0;i<names.length;i++){
+  ctx.beginPath();
+  ctx.moveTo(200,200);
+  ctx.arc(200,200,180,i*arc,(i+1)*arc);
+  ctx.fillStyle=colors[i];
+  ctx.fill();
+  ctx.save();
+  ctx.translate(200,200);
+  ctx.rotate(i*arc+arc/2);
+  ctx.fillStyle="#000";
+  ctx.font="20px Arial";
+  ctx.fillText(names[i],100,8);
+  ctx.restore();
+ }
+}
+drawWheel();
+
+function beep(){
+ const a=new(window.AudioContext||window.webkitAudioContext)();
+ const o=a.createOscillator();
+ const g=a.createGain();
+ o.connect(g); g.connect(a.destination);
+ o.frequency.value=700;
+ o.start();
+ g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+.15);
+ o.stop(a.currentTime+.15);
+}
+
+function confetti(){
+ for(let i=0;i<40;i++){
+  let c=document.createElement("div");
+  c.className="confetti";
+  c.textContent=["🎉","🎊","✨","🎈"][Math.floor(Math.random()*4)];
+  c.style.left=Math.random()*100+"vw";
+  document.body.appendChild(c);
+  setTimeout(()=>c.remove(),3000);
+ }
+}
+
+function spin(){
+ document.getElementById("spinBtn").disabled=true;
+ let winner;
+ if(spinCount<controlled.length){
+   winner=controlled[spinCount];
+ } else {
+   winner=names[Math.floor(Math.random()*names.length)];
+ }
+ const idx=names.indexOf(winner);
+ const seg=360/names.length;
+ const target=360-(idx*seg+seg/2);
+ rotation+=2160+target;
+ canvas.style.transition="transform 5s cubic-bezier(.17,.67,.16,1)";
+ canvas.style.transform=`rotate(${rotation}deg)`;
+ beep();
+
+ setTimeout(()=>{
+   document.getElementById("result").textContent="Winner: "+winner;
+   lastWinner=winner;
+   spinCount++;
+   document.getElementById("history").innerHTML += "• "+winner+"<br>";
+   confetti();
+   document.getElementById("spinBtn").disabled=false;
+ },5000);
+}
+
+function resetWheel(){
+ spinCount=0;
+ document.getElementById("history").innerHTML="";
+ document.getElementById("result").textContent="Wheel reset";
+ document.getElementById("panel").style.display="none";
+}
+
+document.getElementById("gear").onclick=()=>{
+ const p=document.getElementById("panel");
+ p.style.display=p.style.display==="block"?"none":"block";
+};
+</script>
+</body>
+</html>
